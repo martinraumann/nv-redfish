@@ -218,6 +218,22 @@ pub fn remove_wrong_last_reset_time(v: Value) -> Value {
     }
 }
 
+// `BootProgress.LastStateTime` is an `Edm.DateTimeOffset`. iDRAC sends
+// `00:00:00Z` while the host is off. That is not a valid date, so the field
+// is removed.
+pub fn remove_wrong_boot_progress_last_state_time(mut v: Value) -> Value {
+    if let Value::Object(ref mut obj) = v {
+        if let Some(Value::Object(ref mut progress)) = obj.get_mut("BootProgress") {
+            if let Some(Value::String(date)) = progress.get("LastStateTime") {
+                if date == "00:00:00Z" || date.starts_with("0000-00-00") {
+                    progress.remove("LastStateTime");
+                }
+            }
+        }
+    }
+    v
+}
+
 // `PasswordExpiration` is an `Edm.DateTimeOffset`, which needs seconds, but
 // Lenovo XCC 3 leaves them out, as in `2026-10-26T16:49+00:00`; `:00` is
 // added.
